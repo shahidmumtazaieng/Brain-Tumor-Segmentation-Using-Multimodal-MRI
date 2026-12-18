@@ -1,0 +1,15 @@
+# Web application and inference
+Flask>=2.3,<4
+numpy>=1.23,<3
+Pillow>=9.1,<12
+torch>=2.0,<3
+
+# Existing training notebook
+torchvision>=0.15,<1
+pandas>=1.5
+matplotlib>=3.7
+opencv-python>=4.7
+scikit-image>=0.20
+scikit-learn>=1.2
+tqdm>=4.65
+jupyter>=1.0

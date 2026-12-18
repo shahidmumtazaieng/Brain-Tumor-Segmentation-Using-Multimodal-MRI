@@ -1,0 +1,197 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#071522">
+    <meta name="description" content="A local research demonstration for MRI-based brain tumor segmentation and visualization.">
+    <title>NeuroVision AI — MRI Segmentation Research Workspace</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/neurovision.css') }}">
+  </head>
+  <body>
+    <header class="topbar">
+      <a class="brand" href="#home" aria-label="NeuroVision AI home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 44 44" fill="none">
+            <path d="M22 7.5c-3.5-4-10.2-1.6-10.2 4.1-5.7.7-7.6 8.4-3.3 11.6-3 4.5.1 10.1 5.3 10.1 1.2 5.7 8.3 6.6 11.2 2.1V8.1L22 7.5Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M22 7.5c3.5-4 10.2-1.6 10.2 4.1 5.7.7 7.6 8.4 3.3 11.6 3 4.5-.1 10.1-5.3 10.1-1.2 5.7-8.3 6.6-11.2 2.1V8.1l3-.6Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="M11.5 15.5h7l3.5 4 4-5h7m-22 12h7l3.5-4 4 5h7" stroke="#55D7EA" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+            <circle cx="11.5" cy="15.5" r="1.5" fill="#55D7EA"/><circle cx="33" cy="14.5" r="1.5" fill="#55D7EA"/>
+            <circle cx="11.5" cy="27.5" r="1.5" fill="#55D7EA"/><circle cx="33" cy="27.5" r="1.5" fill="#55D7EA"/>
+          </svg>
+        </span>
+        <span class="brand-copy"><strong>NEUROVISION <em>AI</em></strong><small>IMAGING RESEARCH WORKSPACE</small></span>
+      </a>
+      <nav class="main-nav" aria-label="Main navigation">
+        <a href="#home">Overview</a>
+        <a href="#workspace">Segmentation</a>
+        <a href="#model">Model</a>
+        <a href="#research">Research</a>
+      </nav>
+      <span class="local-badge"><span></span> LOCAL PROCESSING</span>
+    </header>
+
+    <main>
+      <section class="hero section-wrap" id="home">
+        <div class="hero-copy">
+          <div class="eyebrow"><span class="eyebrow-line"></span> RESEARCH DEMONSTRATION <span class="eyebrow-line"></span></div>
+          <h1>See the signal<br>within the <span>scan.</span></h1>
+          <p class="hero-lead">MRI-Based Brain Tumor Segmentation and Visualization Platform.</p>
+          <p class="hero-description">Explore a research implementation of U-Net for highlighting suspected tumor regions in brain MRI slices. Bring a scan into the workspace to generate a segmentation mask and transparent overlay.</p>
+          <a class="button button-primary" href="#workspace">Open segmentation workspace <span aria-hidden="true">↗</span></a>
+          <div class="hero-note"><span class="lock-icon" aria-hidden="true">⌑</span> Images are processed locally and are not retained on disk.</div>
+        </div>
+        <div class="scan-art" aria-label="Illustration of MRI slices and a neural segmentation overlay">
+          <div class="scan-glow"></div>
+          <div class="scan-label"><span>FLAIR · AXIAL</span><span>256 × 256 MODEL INPUT</span></div>
+          <div class="scan-frame">
+            <div class="scan-image">
+              <div class="scan-brain"></div>
+              <div class="scan-region"></div>
+              <div class="scan-crosshair"></div>
+              <span class="scan-marker marker-a"></span><span class="scan-marker marker-b"></span>
+            </div>
+            <div class="scan-ruler"><span>R</span><i></i><i></i><i></i><i></i><i></i><span>L</span></div>
+          </div>
+          <div class="scan-caption"><span class="caption-dot"></span> PIXEL PROBABILITY MAP <span class="caption-value">MODEL OUTPUT</span></div>
+          <div class="scan-coordinates">NEUROVISION / SEGMENTATION VIEW 01</div>
+        </div>
+      </section>
+
+      {% with messages = get_flashed_messages(with_categories=true) %}
+        {% if messages %}
+          <div class="flash-stack section-wrap" role="status">
+            {% for category, message in messages %}
+              <div class="flash flash-{{ category }}">{{ message }}</div>
+            {% endfor %}
+          </div>
+        {% endif %}
+      {% endwith %}
+
+      {% if model_error %}
+        <div class="notice notice-warning section-wrap" role="status">
+          <strong>Model unavailable</strong>
+          <span>{{ model_error }}</span>
+        </div>
+      {% endif %}
+
+      <section class="workspace-section section-wrap" id="workspace">
+        <div class="section-heading">
+          <div><div class="eyebrow">01 / INFERENCE WORKSPACE</div><h2>Segment an MRI slice</h2></div>
+          <p>Upload an image for a local prediction.<br>No image is saved after processing.</p>
+        </div>
+        <div class="workspace-grid">
+          <form class="upload-panel" action="{{ url_for('segment') }}" method="post" enctype="multipart/form-data">
+            <label class="upload-zone" for="image">
+              <input id="image" name="image" type="file" accept=".jpg,.jpeg,.png,.tif,.tiff,image/jpeg,image/png,image/tiff" required>
+              <span class="upload-icon" aria-hidden="true">
+                <svg viewBox="0 0 32 32" fill="none"><path d="M16 21V7m0 0L10.5 12.5M16 7l5.5 5.5M7 20v5a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+              </span>
+              <strong id="file-name">Choose an MRI image</strong>
+              <span id="file-hint">Drop a file here or browse your device</span>
+              <span class="format-tags">TIFF <i>·</i> PNG <i>·</i> JPEG <i>·</i> UP TO 16 MB</span>
+            </label>
+            <div class="preview-wrap" id="preview-wrap" hidden><img id="image-preview" alt="Selected MRI preview"></div>
+            <label class="mask-field" for="ground_truth">
+              <span><strong>Ground-truth mask</strong><small>Optional · same dimensions as MRI · enables pixel metrics</small></span>
+              <input id="ground_truth" name="ground_truth" type="file" accept=".jpg,.jpeg,.png,.tif,.tiff,image/jpeg,image/png,image/tiff">
+            </label>
+            <button class="button button-primary submit-button" type="submit" {% if model_error %}disabled{% endif %}>
+              {% if model_error %}Model checkpoint required{% else %}Run segmentation <span aria-hidden="true">→</span>{% endif %}
+            </button>
+            <p class="privacy-note"><span aria-hidden="true">◇</span> Runs on this computer. Uploads are not sent to external APIs.</p>
+          </form>
+
+          <aside class="workflow-panel">
+            <div class="panel-kicker">WORKFLOW <span>02 STEPS</span></div>
+            <div class="workflow-step"><span class="step-number">01</span><div><strong>Prepare input</strong><p>Use an axial FLAIR MRI slice. The existing preprocessing resizes to 256 × 256 and scales RGB pixels to [0, 1].</p></div></div>
+            <div class="step-connector"></div>
+            <div class="workflow-step"><span class="step-number">02</span><div><strong>Review prediction</strong><p>Inspect the binary mask, overlay and per-pixel model probability visualization. The 0.5 threshold is preserved.</p></div></div>
+            <div class="workflow-foot"><span class="status-pulse"></span> PYTORCH U-NET <span class="workflow-foot-right">CPU INFERENCE</span></div>
+          </aside>
+        </div>
+
+        {% if result %}
+          <div class="results-block" id="results">
+            <div class="results-heading"><div><div class="eyebrow">PREDICTION COMPLETE</div><h3>Segmentation results</h3></div><a class="text-link" href="{{ result.summary }}">Download summary JSON <span aria-hidden="true">↓</span></a></div>
+            <div class="image-results">
+              <figure><div class="result-image"><img src="{{ result.original }}" alt="Uploaded MRI slice"></div><figcaption><span>01</span> ORIGINAL MRI <a href="{{ result.original }}?download=1" download>↓</a></figcaption></figure>
+              <figure><div class="result-image"><img src="{{ result.mask }}" alt="Predicted segmentation mask"></div><figcaption><span>02</span> PREDICTED MASK <a href="{{ result.mask }}?download=1" download>↓</a></figcaption></figure>
+              <figure><div class="result-image"><img src="{{ result.overlay }}" alt="MRI with transparent predicted tumor overlay"></div><figcaption><span>03</span> SEGMENTATION OVERLAY <a href="{{ result.overlay }}?download=1" download>↓</a></figcaption></figure>
+              <figure><div class="result-image"><img src="{{ result.probability }}" alt="Per-pixel model probability heatmap"></div><figcaption><span>04</span> MODEL PROBABILITY <a href="{{ result.probability }}?download=1" download>↓</a></figcaption></figure>
+            </div>
+            <p class="result-caption">Input {{ result.input_dimensions[0] }} × {{ result.input_dimensions[1] }} px · model output 256 × 256 px · threshold 0.50. Probability values are model outputs, not clinical confidence or diagnostic certainty.</p>
+            {% if result.evaluation %}
+              <div class="evaluation-panel" id="evaluation">
+                <div class="panel-kicker">GROUND-TRUTH EVALUATION <span>PIXEL-LEVEL</span></div>
+                <div class="metric-grid">
+                  <div class="metric"><span>Dice coefficient</span><strong>{{ "%.3f"|format(result.evaluation.dice) }}</strong></div>
+                  <div class="metric"><span>Intersection over Union</span><strong>{{ "%.3f"|format(result.evaluation.iou) }}</strong></div>
+                  <div class="metric"><span>Precision</span><strong>{{ "%.3f"|format(result.evaluation.precision) }}</strong></div>
+                  <div class="metric"><span>Recall</span><strong>{{ "%.3f"|format(result.evaluation.recall) }}</strong></div>
+                </div>
+                <p class="confusion-line">TP {{ result.evaluation.true_positive }} <i>·</i> FP {{ result.evaluation.false_positive }} <i>·</i> FN {{ result.evaluation.false_negative }} <i>·</i> TN {{ result.evaluation.true_negative }}</p>
+                <p class="result-caption">Metrics compare the prediction with the supplied mask after nearest-neighbor resizing to the model output. They describe this image only.</p>
+              </div>
+            {% else %}
+              <div class="evaluation-hint">No ground-truth mask supplied. Dice, IoU, precision and recall are intentionally not reported.</div>
+            {% endif %}
+          </div>
+        {% endif %}
+      </section>
+
+      <section class="model-section" id="model">
+        <div class="section-wrap">
+          <div class="section-heading">
+            <div><div class="eyebrow">02 / MODEL CARD</div><h2>Built for pixel-level context.</h2></div>
+            <p>Original project architecture and preprocessing,<br>retained for this research interface.</p>
+          </div>
+          <div class="model-grid">
+            <article class="model-card architecture-card">
+              <div class="panel-kicker">MODEL ARCHITECTURE <span>PYTORCH</span></div>
+              <div class="architecture-visual" aria-label="Five-stage encoder and four-stage decoder U-Net diagram">
+                <div class="arch-encoder"><i></i><i></i><i></i><i></i><i></i><small>ENCODER</small></div>
+                <div class="arch-bottleneck"><i></i><small>BOTTLENECK</small></div>
+                <div class="arch-decoder"><i></i><i></i><i></i><i></i><small>DECODER</small></div>
+                <div class="arch-skip">SKIP CONNECTIONS</div>
+              </div>
+              <p>Five encoder stages with max pooling; four transpose-convolution decoder stages with concatenated skip connections; two 3×3 convolutions per block and batch normalization.</p>
+            </article>
+            <article class="model-card facts-card">
+              <div class="panel-kicker">MODEL SPECIFICATION <span>AS IMPLEMENTED</span></div>
+              <dl class="facts-list">
+                <div><dt>Input</dt><dd>256 × 256 × 3 · RGB</dd></div>
+                <div><dt>Output</dt><dd>256 × 256 × 1 · sigmoid</dd></div>
+                <div><dt>Mask threshold</dt><dd>0.50</dd></div>
+                <div><dt>Parameters</dt><dd>{% if parameter_count %}{{ "{:,}".format(parameter_count) }}{% else %}Available when checkpoint loads{% endif %}</dd></div>
+                <div><dt>Training optimizer</dt><dd>Adam · learning rate 0.0001</dd></div>
+                <div><dt>Training schedule</dt><dd>Up to 100 epochs · batch size 8</dd></div>
+                <div><dt>Training loss</dt><dd>Smoothed Dice loss · early stop after epoch 50</dd></div>
+              </dl>
+            </article>
+          </div>
+        </div>
+      </section>
+
+      <section class="research-section section-wrap" id="research">
+        <div class="section-heading">
+          <div><div class="eyebrow">03 / RESEARCH NOTES</div><h2>Research context & limitations</h2></div>
+          <p>Transparent provenance matters as much<br>as a clear visualization.</p>
+        </div>
+        <div class="research-grid">
+          <article class="research-card abstract-card"><div class="panel-kicker">ABSTRACT <span>PROJECT SUMMARY</span></div><p>This project demonstrates a PyTorch U-Net workflow for segmenting tumor regions in brain MRI slices. The network produces a per-pixel sigmoid map that can be inspected as a thresholded mask, overlay and probability visualization. This interface is intended for educational and research exploration, not clinical decision-making.</p></article>
+          <article class="research-card"><div class="panel-kicker">DATASET & METHOD</div><p>Training notebook references the publicly available LGG MRI Segmentation dataset on Kaggle. Paired MRI and mask images are resized to 256 × 256; RGB images are converted to tensors in [0, 1]. Random horizontal flips are applied to paired training samples.</p></article>
+          <article class="research-card"><div class="panel-kicker">LIMITATIONS</div><p>Weights are not included in this repository snapshot. Model performance has not been independently validated here. Input protocol, acquisition variability, cohort bias and generalization require further study. Model probability is not clinical confidence.</p></article>
+        </div>
+        <div class="citation-bar"><span>REFERENCES & ATTRIBUTION</span><p>U-Net: Ronneberger et al., <em>U-Net: Convolutional Networks for Biomedical Image Segmentation</em>, 2015 · <a href="https://arxiv.org/abs/1505.04597" target="_blank" rel="noopener noreferrer">arXiv:1505.04597</a><br>Dataset: <a href="https://www.kaggle.com/datasets/mateuszbuda/lgg-mri-segmentation" target="_blank" rel="noopener noreferrer">LGG MRI Segmentation, Mateusz Buda / Kaggle</a> · Original implementation and notebook attribution retained in repository documentation.</p></div>
+      </section>
+
+      <section class="disclaimer-band">
+        <div class="section-wrap disclaimer-content"><span class="disclaimer-symbol">!</span><p><strong>Research demonstration only.</strong> NeuroVision AI is not a clinically validated diagnostic device and must not be used to diagnose cancer or guide patient care. Predictions require expert review and independent validation.</p></div>
+      </section>
+    </main>
+
+    <footer class="footer section-wrap"><a class="footer-brand" href="#home">NEUROVISION <em>AI</em></a><span>LOCAL RESEARCH WORKSPACE · NO EXTERNAL IMAGE PROCESSING</span><a href="#home">BACK TO TOP ↑</a></footer>
+    <script src="{{ url_for('static', filename='js/neurovision.js') }}" defer></script>
+  </body>
+</html>
