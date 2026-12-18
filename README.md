@@ -6,7 +6,7 @@ NeuroVision AI is a local research interface for the existing PyTorch U-Net brai
 
 > **Research demonstration only.** This software is not a clinically validated diagnostic device. It must not be used to diagnose cancer or guide patient care. Model probability is not clinical confidence.
 
-## Project architecture cv
+## Project architecture
 
 ```text
 front/
